@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Administrador · Votación Conjunto</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:    #0e0e0e;
+      --paper:  #f5f0e8;
+      --cream:  #ede7d9;
+      --gold:   #b8860b;
+      --red:    #8b1a1a;
+      --green:  #1a5c2e;
+    }
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      font-family:'DM Sans',sans-serif;
+      background:var(--paper); color:var(--ink);
+      min-height:100vh; display:flex; flex-direction:column;
+    }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events:none; z-index:0;
+    }
+
+    header {
+      position:relative; z-index:1;
+      border-bottom:1.5px solid var(--ink);
+      padding:1.4rem 2rem;
+      display:flex; align-items:center; gap:1rem;
+      background:var(--paper);
+    }
+    .logo-stamp {
+      width:44px; height:44px; border:2px solid var(--ink);
+      border-radius:50%; display:flex; align-items:center;
+      justify-content:center; font-family:'DM Serif Display',serif;
+      font-size:1.1rem; flex-shrink:0;
+    }
+    .header-text h1 { font-family:'DM Serif Display',serif; font-size:1.25rem; }
+    .header-text p  { font-size:.78rem; opacity:.55; font-weight:300; }
+    nav { margin-left:auto; display:flex; gap:1rem; }
+    nav a {
+      font-size:.8rem; font-weight:500; color:var(--ink);
+      text-decoration:none; opacity:.55; transition:opacity .2s;
+    }
+    nav a:hover { opacity:1; }
+    nav a.active { opacity:1; border-bottom:1.5px solid var(--gold); }
+
+    main {
+      position:relative; z-index:1;
+      flex:1; padding:2.5rem 1.5rem; max-width:960px;
+      margin:0 auto; width:100%;
+    }
+
+    h2 {
+      font-family:'DM Serif Display',serif;
+      font-size:1.6rem; margin-bottom:1.5rem;
+      display:flex; align-items:center; gap:.6rem;
+    }
+    h2 .badge {
+      font-family:'DM Sans',sans-serif;
+      font-size:.65rem; font-weight:600;
+      letter-spacing:.1em; text-transform:uppercase;
+      background:var(--ink); color:var(--paper);
+      padding:.2rem .5rem; border-radius:1px;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background:#fff; border:1.5px solid var(--ink);
+      border-radius:2px; box-shadow:4px 4px 0 var(--ink);
+      margin-bottom:2rem; overflow:hidden;
+    }
+    .card-head {
+      background:var(--ink); color:var(--paper);
+      padding:1.2rem 1.5rem;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .card-head h3 {
+      font-family:'DM Serif Display',serif; font-size:1.1rem;
+    }
+    .card-head p { font-size:.75rem; opacity:.55; }
+    .card-body { padding:1.5rem; }
+
+    /* ── Form ── */
+    .form-grid { display:grid; gap:1rem; grid-template-columns:1fr 1fr; }
+    @media(max-width:560px){ .form-grid { grid-template-columns:1fr; } }
+
+    label.fl {
+      display:block; font-size:.73rem; font-weight:600;
+      letter-spacing:.08em; text-transform:uppercase; opacity:.65;
+      margin-bottom:.35rem;
+    }
+    input[type=text], input[type=number], textarea, select {
+      width:100%; padding:.7rem .9rem;
+      border:1.5px solid #ccc; border-radius:2px;
+      font-family:'DM Sans',sans-serif; font-size:.9rem;
+      background:var(--paper); transition:border-color .2s;
+      outline:none;
+    }
+    input:focus, textarea:focus, select:focus { border-color:var(--ink); }
+    textarea { resize:vertical; min-height:80px; }
+    .form-full { grid-column:1/-1; }
+
+    .btn {
+      padding:.75rem 1.4rem; font-family:'DM Sans',sans-serif;
+      font-size:.85rem; font-weight:600; letter-spacing:.03em;
+      border:1.5px solid var(--ink); border-radius:2px;
+      cursor:pointer; transition:all .15s;
+      display:inline-flex; align-items:center; gap:.4rem;
+    }
+    .btn-dark { background:var(--ink); color:var(--paper); box-shadow:3px 3px 0 var(--gold); }
+    .btn-dark:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--gold); }
+    .btn-outline { background:transparent; color:var(--ink); }
+    .btn-outline:hover { background:var(--cream); }
+    .btn-danger { background:var(--red); color:#fff; border-color:var(--red); box-shadow:3px 3px 0 #3d0000; }
+    .btn-danger:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #3d0000; }
+    .btn-sm { padding:.45rem .9rem; font-size:.78rem; }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display:grid; gap:1rem;
+      grid-template-columns:repeat(4,1fr);
+      margin-bottom:2rem;
+    }
+    @media(max-width:600px){ .stats-row { grid-template-columns:1fr 1fr; } }
+    .stat-box {
+      background:#fff; border:1.5px solid var(--ink);
+      padding:1.2rem 1rem; text-align:center;
+      border-radius:2px;
+    }
+    .stat-num {
+      font-family:'DM Serif Display',serif;
+      font-size:2rem; line-height:1; display:block;
+    }
+    .stat-lbl { font-size:.72rem; opacity:.55; margin-top:.2rem; }
+
+    /* ── Donut chart ── */
+    .chart-wrap {
+      display:flex; align-items:center; gap:2rem; flex-wrap:wrap;
+    }
+    .donut-svg { flex-shrink:0; }
+    .legend { display:flex; flex-direction:column; gap:.5rem; }
+    .legend-item { display:flex; align-items:center; gap:.5rem; font-size:.82rem; }
+    .legend-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+
+    /* ── Codes table ── */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.82rem; }
+    th {
+      text-align:left; font-size:.68rem; letter-spacing:.1em;
+      text-transform:uppercase; opacity:.5; font-weight:600;
+      padding:.6rem .8rem; border-bottom:1.5px solid var(--ink);
+    }
+    td { padding:.55rem .8rem; border-bottom:1px solid var(--cream); }
+    tr:last-child td { border-bottom:none; }
+    .pill {
+      display:inline-flex; align-items:center; gap:.3rem;
+      padding:.2rem .55rem; border-radius:20px;
+      font-size:.7rem; font-weight:600;
+    }
+    .pill-used    { background:#fff5f5; color:var(--red);   border:1px solid var(--red);   }
+    .pill-pending { background:#f0fff4; color:var(--green); border:1px solid var(--green); }
+    .pill-si   { background:#f0fff4; color:var(--green); border:1px solid var(--green); }
+    .pill-no   { background:#fff5f5; color:var(--red);   border:1px solid var(--red);   }
+    .pill-abs  { background:#f5f5f5; color:#555;         border:1px solid #aaa; }
+
+    .search-row { display:flex; gap:.75rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .search-row input { flex:1; min-width:160px; }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      background:var(--cream); border-radius:2px;
+      height:10px; overflow:hidden; margin:.5rem 0;
+    }
+    .progress-fill {
+      height:100%; transition:width .5s ease;
+      border-radius:2px;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position:fixed; bottom:2rem; right:2rem; z-index:100;
+      background:var(--ink); color:var(--paper);
+      padding:.8rem 1.2rem; border-radius:2px;
+      font-size:.82rem; font-weight:500;
+      display:none; box-shadow:4px 4px 0 var(--gold);
+      animation:fadeUp .3s ease;
+    }
+
+    /* ── Tab system ── */
+    .tabs { display:flex; gap:0; border-bottom:1.5px solid var(--ink); margin-bottom:1.5rem; }
+    .tab-btn {
+      padding:.65rem 1.2rem; font-family:'DM Sans',sans-serif;
+      font-size:.82rem; font-weight:600; cursor:pointer;
+      border:none; background:transparent; color:var(--ink);
+      opacity:.45; transition:opacity .2s;
+      border-bottom:2.5px solid transparent; margin-bottom:-1.5px;
+    }
+    .tab-btn.active { opacity:1; border-bottom-color:var(--gold); }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; animation:fadeUp .25s ease; }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    footer {
+      position:relative; z-index:1;
+      border-top:1px solid rgba(14,14,14,.12);
+      padding:1rem 2rem;
+      font-size:.72rem; opacity:.4;
+      display:flex; justify-content:space-between;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-stamp">CR</div>
+  <div class="header-text">
+    <h1>Conjunto Residencial</h1>
+    <p>Panel de administración</p>
+  </div>
+  <nav>
+    <a href="index.html">Votar</a>
+    <a href="admin.html" class="active">Administrador</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- Stats row -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <span class="stat-num" id="stat-total">0</span>
+      <div class="stat-lbl">Apartamentos</div>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="stat-voted">0</span>
+      <div class="stat-lbl">Han votado</div>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="stat-pending">0</span>
+      <div class="stat-lbl">Pendientes</div>
+    </div>
+    <div class="stat-box">
+      <span class="stat-num" id="stat-pct">0%</span>
+      <div class="stat-lbl">Participación</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tab-config">⚙ Configuración</button>
+    <button class="tab-btn" data-tab="tab-codes">🔑 Códigos</button>
+    <button class="tab-btn" data-tab="tab-results">📊 Resultados</button>
+  </div>
+
+  <!-- TAB: Config -->
+  <div class="tab-panel active" id="tab-config">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>Configurar votación</h3>
+          <p>Define la pregunta y genera los códigos de acceso</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-full">
+            <label class="fl">Pregunta de votación</label>
+            <textarea id="cfg-question" placeholder="¿Está usted de acuerdo con la propuesta de...?"></textarea>
+          </div>
+          <div>
+            <label class="fl">Título de la votación</label>
+            <input type="text" id="cfg-title" placeholder="Ej: Asamblea ordinaria 2025"/>
+          </div>
+          <div>
+            <label class="fl">Número de apartamentos</label>
+            <input type="number" id="cfg-apts" value="200" min="1" max="500"/>
+          </div>
+          <div>
+            <label class="fl">Prefijo de apartamentos (opcional)</label>
+            <input type="text" id="cfg-prefix" placeholder="Ej: Apto, Torre A-"/>
+          </div>
+        </div>
+        <div style="margin-top:1.2rem; display:flex; gap:.75rem; flex-wrap:wrap;">
+          <button class="btn btn-dark" id="btn-save-config">💾 Guardar configuración</button>
+          <button class="btn btn-outline" id="btn-generate">🔑 Generar códigos de acceso</button>
+        </div>
+        <div id="gen-notice" style="margin-top:1rem;display:none;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Exportar datos</h3></div>
+      <div class="card-body" style="display:flex; gap:.75rem; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" id="btn-export-codes">📋 Exportar códigos (CSV)</button>
+        <button class="btn btn-outline btn-sm" id="btn-export-votes">📋 Exportar votos (CSV)</button>
+        <button class="btn btn-danger btn-sm" id="btn-reset" style="margin-left:auto;">🗑 Reiniciar todo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Codes -->
+  <div class="tab-panel" id="tab-codes">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>Códigos de acceso</h3>
+          <p id="codes-subtitle">Lista de códigos generados por apartamento</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="search-row">
+          <input type="text" id="search-code" placeholder="Buscar por código o apartamento…"/>
+          <select id="filter-status">
+            <option value="all">Todos</option>
+            <option value="pending">Pendientes</option>
+            <option value="used">Votaron</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Apartamento</th>
+                <th>Código</th>
+                <th>Estado</th>
+                <th>Votó el</th>
+              </tr>
+            </thead>
+            <tbody id="codes-tbody">
+              <tr><td colspan="4" style="opacity:.4;text-align:center;padding:2rem;">
+                No hay códigos generados. Ve a Configuración y genera los códigos.
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Results -->
+  <div class="tab-panel" id="tab-results">
+    <div class="card">
+      <div class="card-head"><h3>Resultados en tiempo real</h3></div>
+      <div class="card-body">
+        <div id="no-votes" style="opacity:.45;text-align:center;padding:2rem;">
+          Aún no hay votos registrados.
+        </div>
+        <div id="results-content" style="display:none;">
+          <div class="chart-wrap">
+            <svg class="donut-svg" width="130" height="130" viewBox="0 0 130 130" id="donut-svg">
+              <circle cx="65" cy="65" r="52" fill="none" stroke="#eee" stroke-width="18"/>
+              <circle cx="65" cy="65" r="52" fill="none" stroke="#1a5c2e" stroke-width="18"
+                stroke-dasharray="0 327" id="arc-si" transform="rotate(-90 65 65)"/>
+              <circle cx="65" cy="65" r="52" fill="none" stroke="#8b1a1a" stroke-width="18"
+                stroke-dasharray="0 327" id="arc-no" transform="rotate(-90 65 65)"/>
+              <circle cx="65" cy="65" r="52" fill="none" stroke="#aaa" stroke-width="18"
+                stroke-dasharray="0 327" id="arc-abs" transform="rotate(-90 65 65)"/>
+              <text x="65" y="62" text-anchor="middle" font-family="DM Serif Display, serif"
+                font-size="20" fill="#0e0e0e" id="donut-label">0</text>
+              <text x="65" y="75" text-anchor="middle" font-family="DM Sans, sans-serif"
+                font-size="9" fill="#0e0e0e" opacity=".5">votos</text>
+            </svg>
+            <div class="legend">
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#1a5c2e;"></div>
+                <span>A favor: <strong id="lbl-si">0</strong> (<span id="pct-si">0%</span>)</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#8b1a1a;"></div>
+                <span>En contra: <strong id="lbl-no">0</strong> (<span id="pct-no">0%</span>)</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#aaa;"></div>
+                <span>Abstención: <strong id="lbl-abs">0</strong> (<span id="pct-abs">0%</span>)</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem;">
+            <div style="font-size:.78rem;font-weight:600;opacity:.6;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4rem;">
+              Participación
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-fill" id="prog-participation" style="width:0%;background:#b8860b;"></div>
+            </div>
+            <div style="font-size:.8rem;opacity:.6;" id="prog-label">0 de 0 apartamentos</div>
+          </div>
+
+          <div style="margin-top:1.5rem;">
+            <div style="font-size:.78rem;font-weight:600;opacity:.6;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.8rem;">
+              Detalle de votos
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Apartamento</th><th>Voto</th><th>Registrado</th></tr></thead>
+                <tbody id="votes-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <span>Panel de administración · Sistema de votación electrónica</span>
+  <span id="footer-date"></span>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY_CODES  = 'vh_apt_codes';
+const STORAGE_KEY_VOTES  = 'vh_votes';
+const STORAGE_KEY_CONFIG = 'vh_config';
+
+const $ = id => document.getElementById(id);
+
+function getCodes()  { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_CODES)||'{}');  }catch{ return {}; } }
+function getVotes()  { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_VOTES)||'[]');  }catch{ return []; } }
+function getConfig() { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG)||'{}'); }catch{ return {}; } }
+
+// ── Footer date ─────────────────────────────────────────────
+$('footer-date').textContent = new Date().toLocaleDateString('es-CO',
+  {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// ── Load saved config ────────────────────────────────────────
+(function loadConfig(){
+  const cfg = getConfig();
+  if (cfg.question) $('cfg-question').value = cfg.question;
+  if (cfg.title)    $('cfg-title').value    = cfg.title;
+  if (cfg.apts)     $('cfg-apts').value     = cfg.apts;
+  if (cfg.prefix)   $('cfg-prefix').value   = cfg.prefix || '';
+})();
+
+// ── Toast ────────────────────────────────────────────────────
+function toast(msg, duration=2500) {
+  const t = $('toast');
+  t.textContent = msg; t.style.display='block';
+  setTimeout(()=>{ t.style.display='none'; }, duration);
+}
+
+// ── Tabs ─────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'tab-codes')   renderCodesTable();
+    if (btn.dataset.tab === 'tab-results') renderResults();
+  });
+});
+
+// ── Generate random 5-digit code ─────────────────────────────
+function randomCode(existing) {
+  let code;
+  do { code = String(Math.floor(10000 + Math.random() * 90000)); }
+  while (existing.has(code));
+  return code;
+}
+
+// ── Save config ──────────────────────────────────────────────
+$('btn-save-config').addEventListener('click', () => {
+  const q = $('cfg-question').value.trim();
+  const t = $('cfg-title').value.trim();
+  if (!q) { toast('⚠ Escribe la pregunta de votación'); return; }
+  const cfg = {
+    question: q,
+    title:    t || 'Votación conjunto residencial',
+    apts:     parseInt($('cfg-apts').value) || 200,
+    prefix:   $('cfg-prefix').value.trim()
+  };
+  localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(cfg));
+  toast('✔ Configuración guardada');
+});
+
+// ── Generate codes ───────────────────────────────────────────
+$('btn-generate').addEventListener('click', () => {
+  const numApts  = parseInt($('cfg-apts').value) || 200;
+  const prefix   = $('cfg-prefix').value.trim();
+  const existing = getCodes();
+  const hasVotes = getVotes().length > 0;
+
+  if (Object.keys(existing).length > 0) {
+    if (!confirm(`Ya existen códigos generados. ¿Deseas REEMPLAZARLOS con nuevos códigos?\n\n⚠ Esto borrará todos los votos registrados.`)) return;
+  }
+
+  const usedCodes = new Set();
+  const newCodes  = {};
+  for (let i = 1; i <= numApts; i++) {
+    const apt  = prefix ? `${prefix}${i}` : `${i}`;
+    const code = randomCode(usedCodes);
+    usedCodes.add(code);
+    newCodes[code] = { apt, used:false, usedAt:null };
+  }
+
+  localStorage.setItem(STORAGE_KEY_CODES, JSON.stringify(newCodes));
+  localStorage.setItem(STORAGE_KEY_VOTES, JSON.stringify([]));
+
+  const notice = $('gen-notice');
+  notice.style.display = 'block';
+  notice.innerHTML = `
+    <div style="background:#f0fff4;border:1.5px solid #1a5c2e;border-radius:2px;padding:1rem;color:#1a5c2e;font-size:.85rem;">
+      ✔ <strong>${numApts} códigos generados correctamente.</strong>
+      Ve a la pestaña <em>Códigos</em> para ver y exportar la lista.
+    </div>`;
+
+  updateStats();
+  toast(`✔ ${numApts} códigos generados`);
+});
+
+// ── Stats ────────────────────────────────────────────────────
+function updateStats() {
+  const codes  = getCodes();
+  const total  = Object.keys(codes).length;
+  const voted  = Object.values(codes).filter(c=>c.used).length;
+  const pending= total - voted;
+  const pct    = total ? Math.round(voted/total*100) : 0;
+  $('stat-total').textContent   = total;
+  $('stat-voted').textContent   = voted;
+  $('stat-pending').textContent = pending;
+  $('stat-pct').textContent     = pct + '%';
+}
+updateStats();
+
+// ── Codes table ──────────────────────────────────────────────
+function renderCodesTable() {
+  const codes   = getCodes();
+  const entries = Object.entries(codes); // [ [code, {apt,used,usedAt}] ]
+  const search  = $('search-code').value.toLowerCase();
+  const filter  = $('filter-status').value;
+  $('codes-subtitle').textContent = `${entries.length} códigos totales`;
+
+  const filtered = entries.filter(([code, info]) => {
+    const matchSearch = !search ||
+      code.includes(search) ||
+      info.apt.toLowerCase().includes(search);
+    const matchFilter = filter === 'all' ||
+      (filter === 'used' && info.used) ||
+      (filter === 'pending' && !info.used);
+    return matchSearch && matchFilter;
+  });
+
+  const tbody = $('codes-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="opacity:.4;text-align:center;padding:1.5rem;">Sin resultados</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(([code, info]) => `
+    <tr>
+      <td><strong>${info.apt}</strong></td>
+      <td><code style="font-size:.9rem;letter-spacing:.1em;font-weight:600">${code}</code></td>
+      <td>${info.used
+        ? '<span class="pill pill-used">● Votó</span>'
+        : '<span class="pill pill-pending">○ Pendiente</span>'}</td>
+      <td style="opacity:.6;font-size:.78rem;">${info.usedAt
+        ? new Date(info.usedAt).toLocaleString('es-CO')
+        : '—'}</td>
+    </tr>`).join('');
+}
+
+$('search-code').addEventListener('input', renderCodesTable);
+$('filter-status').addEventListener('change', renderCodesTable);
+
+// ── Results ──────────────────────────────────────────────────
+function renderResults() {
+  const votes  = getVotes();
+  const codes  = getCodes();
+  const total  = Object.keys(codes).length;
+
+  if (!votes.length) {
+    $('no-votes').style.display    = 'block';
+    $('results-content').style.display = 'none';
+    return;
+  }
+  $('no-votes').style.display    = 'none';
+  $('results-content').style.display = 'block';
+
+  const si  = votes.filter(v=>v.vote==='SI').length;
+  const no  = votes.filter(v=>v.vote==='NO').length;
+  const abs = votes.filter(v=>v.vote==='ABSTENCIÓN').length;
+  const totalV = votes.length;
+
+  // Labels
+  $('lbl-si').textContent  = si;
+  $('lbl-no').textContent  = no;
+  $('lbl-abs').textContent = abs;
+  $('pct-si').textContent  = totalV ? Math.round(si/totalV*100)+'%'  : '0%';
+  $('pct-no').textContent  = totalV ? Math.round(no/totalV*100)+'%'  : '0%';
+  $('pct-abs').textContent = totalV ? Math.round(abs/totalV*100)+'%' : '0%';
+  $('donut-label').textContent = totalV;
+
+  // Donut arcs
+  const circ = 2 * Math.PI * 52; // 326.7
+  const siArc  = (si /totalV)*circ;
+  const noArc  = (no /totalV)*circ;
+  const absArc = (abs/totalV)*circ;
+  let offset = 0;
+  function setArc(el, len, off) {
+    el.setAttribute('stroke-dasharray', `${len} ${circ-len}`);
+    el.setAttribute('transform', `rotate(${-90 + (off/circ)*360} 65 65)`);
+  }
+  setArc($('arc-si'),  siArc,  offset); offset += siArc;
+  setArc($('arc-no'),  noArc,  offset); offset += noArc;
+  setArc($('arc-abs'), absArc, offset);
+
+  // Participation bar
+  const pct = total ? (totalV/total*100) : 0;
+  $('prog-participation').style.width = pct+'%';
+  $('prog-label').textContent = `${totalV} de ${total} apartamentos (${Math.round(pct)}%)`;
+
+  // Votes table
+  $('votes-tbody').innerHTML = [...votes].reverse().map(v=>`
+    <tr>
+      <td><strong>${v.apt}</strong></td>
+      <td>${v.vote==='SI'
+        ? '<span class="pill pill-si">✔ A favor</span>'
+        : v.vote==='NO'
+        ? '<span class="pill pill-no">✘ En contra</span>'
+        : '<span class="pill pill-abs">— Abstención</span>'}</td>
+      <td style="opacity:.6;font-size:.78rem;">${new Date(v.ts).toLocaleString('es-CO')}</td>
+    </tr>`).join('');
+}
+
+// ── Export CSV ───────────────────────────────────────────────
+function downloadCSV(content, filename) {
+  const blob = new Blob(['\uFEFF'+content], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  URL.revokeObjectURL(url);
+}
+
+$('btn-export-codes').addEventListener('click', () => {
+  const codes = getCodes();
+  const rows  = [['Apartamento','Codigo','Estado','Fecha voto']];
+  Object.entries(codes).forEach(([code,info]) => {
+    rows.push([
+      info.apt, code,
+      info.used ? 'Votó' : 'Pendiente',
+      info.usedAt ? new Date(info.usedAt).toLocaleString('es-CO') : ''
+    ]);
+  });
+  downloadCSV(rows.map(r=>r.join(',')).join('\n'), 'codigos_votacion.csv');
+  toast('📋 CSV de códigos descargado');
+});
+
+$('btn-export-votes').addEventListener('click', () => {
+  const votes = getVotes();
+  const rows  = [['Apartamento','Voto','Fecha']];
+  votes.forEach(v => rows.push([
+    v.apt, v.vote, new Date(v.ts).toLocaleString('es-CO')
+  ]));
+  downloadCSV(rows.map(r=>r.join(',')).join('\n'), 'resultados_votacion.csv');
+  toast('📋 CSV de resultados descargado');
+});
+
+// ── Reset ────────────────────────────────────────────────────
+$('btn-reset').addEventListener('click', () => {
+  if (!confirm('⚠ Esto borrará TODOS los códigos y votos. ¿Estás seguro?')) return;
+  localStorage.removeItem(STORAGE_KEY_CODES);
+  localStorage.removeItem(STORAGE_KEY_VOTES);
+  updateStats();
+  renderCodesTable();
+  toast('🗑 Datos eliminados');
+  $('gen-notice').style.display = 'none';
+});
+
+// ── Auto-refresh stats every 5s ──────────────────────────────
+setInterval(() => {
+  updateStats();
+  // If results tab active, refresh
+  if ($('tab-results').classList.contains('active')) renderResults();
+  if ($('tab-codes').classList.contains('active'))   renderCodesTable();
+}, 5000);
+</script>
+</body>
+</html>

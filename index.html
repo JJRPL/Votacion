@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Votación · Conjunto Residencial</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink:     #0e0e0e;
+      --paper:   #f5f0e8;
+      --cream:   #ede7d9;
+      --gold:    #b8860b;
+      --gold-lt: #d4a017;
+      --red:     #8b1a1a;
+      --green:   #1a5c2e;
+      --shadow:  rgba(14,14,14,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content:'';
+      position:fixed; inset:0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events:none; z-index:0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative; z-index: 1;
+      border-bottom: 1.5px solid var(--ink);
+      padding: 1.4rem 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      background: var(--paper);
+    }
+    .logo-stamp {
+      width: 44px; height: 44px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.1rem; letter-spacing:-.5px;
+      flex-shrink: 0;
+    }
+    .header-text h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem; letter-spacing: -.3px;
+    }
+    .header-text p { font-size: .78rem; opacity: .55; font-weight:300; }
+
+    nav { margin-left:auto; display:flex; gap:1rem; }
+    nav a {
+      font-size:.8rem; font-weight:500; color:var(--ink);
+      text-decoration:none; opacity:.55; transition:opacity .2s;
+    }
+    nav a:hover { opacity:1; }
+    nav a.active { opacity:1; border-bottom:1.5px solid var(--gold); }
+
+    /* ── Main layout ── */
+    main {
+      position:relative; z-index:1;
+      flex:1; display:flex;
+      align-items:center; justify-content:center;
+      padding: 3rem 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      width: 100%; max-width: 480px;
+      box-shadow: 6px 6px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 1.8rem 2rem 1.5rem;
+    }
+    .card-header .eyebrow {
+      font-size:.68rem; letter-spacing:.15em; text-transform:uppercase;
+      opacity:.55; margin-bottom:.5rem;
+    }
+    .card-header h2 {
+      font-family:'DM Serif Display',serif;
+      font-size:1.7rem; line-height:1.2;
+    }
+    .card-header p { font-size:.82rem; opacity:.65; margin-top:.5rem; }
+
+    .card-body { padding: 2rem; }
+
+    /* ── Steps ── */
+    .step { display:none; }
+    .step.active { display:block; animation: fadeUp .3s ease; }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(8px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* Step 1: code input */
+    .code-label {
+      font-size:.75rem; font-weight:600; letter-spacing:.1em;
+      text-transform:uppercase; margin-bottom:.6rem; display:block;
+      color:var(--ink); opacity:.7;
+    }
+    .code-inputs {
+      display:flex; gap:.5rem; margin-bottom:1.5rem;
+    }
+    .code-inputs input {
+      flex:1; height:56px;
+      border: 1.5px solid #ccc;
+      border-radius:2px;
+      font-size:1.6rem; font-weight:600;
+      text-align:center; font-family:'DM Serif Display',serif;
+      background:var(--paper);
+      transition: border-color .2s, background .2s;
+      outline:none;
+    }
+    .code-inputs input:focus {
+      border-color:var(--ink); background:#fff;
+    }
+    .code-inputs input.error { border-color:var(--red); background:#fff5f5; }
+
+    .error-msg {
+      display:none; color:var(--red);
+      font-size:.8rem; margin-bottom:1rem;
+      padding:.6rem .8rem;
+      background:#fff5f5; border:1px solid var(--red);
+      border-radius:2px;
+    }
+    .error-msg.show { display:block; animation: fadeUp .2s ease; }
+
+    /* ── Buttons ── */
+    .btn {
+      width:100%; padding:.9rem 1.5rem;
+      font-family:'DM Sans',sans-serif;
+      font-size:.9rem; font-weight:600;
+      letter-spacing:.03em;
+      border:1.5px solid var(--ink); border-radius:2px;
+      cursor:pointer; transition:all .15s;
+      display:flex; align-items:center; justify-content:center; gap:.5rem;
+    }
+    .btn-primary {
+      background:var(--ink); color:var(--paper);
+      box-shadow:3px 3px 0 var(--gold);
+    }
+    .btn-primary:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--gold); }
+    .btn-primary:active { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--gold); }
+    .btn-ghost {
+      background:transparent; color:var(--ink);
+      margin-top:.75rem;
+    }
+    .btn-ghost:hover { background:var(--cream); }
+
+    .btn-yes {
+      background:var(--green); color:#fff; border-color:var(--green);
+      box-shadow:3px 3px 0 #0a2e16;
+    }
+    .btn-yes:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #0a2e16; }
+    .btn-no {
+      background:var(--red); color:#fff; border-color:var(--red);
+      box-shadow:3px 3px 0 #3d0000;
+      margin-top:.75rem;
+    }
+    .btn-no:hover { transform:translate(-1px,-1px); box-shadow:4px 4px 0 #3d0000; }
+    .btn-abstain {
+      background:transparent; color:var(--ink); border-color:#999;
+      box-shadow:3px 3px 0 #999;
+      margin-top:.75rem;
+    }
+    .btn-abstain:hover { background:var(--cream); }
+
+    /* ── Step 2: voting question ── */
+    .question-block {
+      background:var(--cream);
+      border:1.5px solid var(--ink);
+      border-radius:2px;
+      padding:1.2rem 1.4rem;
+      margin-bottom:1.5rem;
+    }
+    .question-block .q-label {
+      font-size:.68rem; letter-spacing:.12em; text-transform:uppercase;
+      opacity:.55; margin-bottom:.4rem;
+    }
+    .question-block .q-text {
+      font-family:'DM Serif Display',serif;
+      font-size:1.15rem; line-height:1.4;
+    }
+
+    .apt-badge {
+      display:inline-flex; align-items:center; gap:.35rem;
+      background:var(--ink); color:var(--paper);
+      padding:.25rem .65rem;
+      border-radius:1px;
+      font-size:.75rem; font-weight:500;
+      letter-spacing:.05em;
+      margin-bottom:1.2rem;
+    }
+
+    /* Step 3: confirmation */
+    .confirm-icon {
+      width:64px; height:64px;
+      border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.8rem;
+      margin: 0 auto 1.2rem;
+      border:2.5px solid;
+    }
+    .confirm-icon.yes { border-color:var(--green); background:#f0fff4; }
+    .confirm-icon.no  { border-color:var(--red);   background:#fff5f5; }
+    .confirm-icon.abs { border-color:#999;           background:#f5f5f5; }
+
+    .confirm-title {
+      font-family:'DM Serif Display',serif;
+      font-size:1.5rem; text-align:center; margin-bottom:.4rem;
+    }
+    .confirm-subtitle {
+      text-align:center; font-size:.85rem; opacity:.55; margin-bottom:1.5rem;
+    }
+    .confirm-detail {
+      background:var(--cream); border:1px solid #ddd;
+      border-radius:2px; padding:.9rem 1rem;
+      font-size:.82rem; line-height:1.7;
+    }
+    .confirm-detail strong { font-weight:600; }
+
+    /* ── Footer ── */
+    footer {
+      position:relative; z-index:1;
+      border-top:1px solid rgba(14,14,14,.12);
+      padding:1rem 2rem;
+      font-size:.72rem; opacity:.4;
+      display:flex; justify-content:space-between;
+    }
+
+    /* ── Already voted screen ── */
+    .voted-screen {
+      text-align:center; padding:1rem 0;
+    }
+    .voted-screen .big-icon { font-size:3rem; margin-bottom:.8rem; }
+    .voted-screen h3 {
+      font-family:'DM Serif Display',serif;
+      font-size:1.4rem; margin-bottom:.4rem;
+    }
+    .voted-screen p { font-size:.85rem; opacity:.6; }
+
+    /* Responsive */
+    @media(max-width:480px){
+      .card-body{ padding:1.4rem; }
+      .code-inputs input { height:48px; font-size:1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-stamp">CR</div>
+  <div class="header-text">
+    <h1>Conjunto Residencial</h1>
+    <p>Sistema de votación electrónica</p>
+  </div>
+  <nav>
+    <a href="index.html" class="active">Votar</a>
+    <a href="admin.html">Administrador</a>
+  </nav>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-header">
+      <div class="eyebrow">Votación oficial</div>
+      <h2 id="card-title">Ingresa tu código</h2>
+      <p id="card-sub">Cada apartamento tiene un código único de 5 dígitos</p>
+    </div>
+    <div class="card-body">
+
+      <!-- STEP 1: Code entry -->
+      <div class="step active" id="step-1">
+        <label class="code-label">Código de apartamento (5 dígitos)</label>
+        <div class="code-inputs">
+          <input type="tel" maxlength="1" id="d1" inputmode="numeric" pattern="[0-9]" autocomplete="off"/>
+          <input type="tel" maxlength="1" id="d2" inputmode="numeric" pattern="[0-9]" autocomplete="off"/>
+          <input type="tel" maxlength="1" id="d3" inputmode="numeric" pattern="[0-9]" autocomplete="off"/>
+          <input type="tel" maxlength="1" id="d4" inputmode="numeric" pattern="[0-9]" autocomplete="off"/>
+          <input type="tel" maxlength="1" id="d5" inputmode="numeric" pattern="[0-9]" autocomplete="off"/>
+        </div>
+        <div class="error-msg" id="err-msg">⚠ Código incorrecto o ya utilizado.</div>
+        <button class="btn btn-primary" id="btn-verify">
+          <span>Verificar código</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- STEP 2: Vote -->
+      <div class="step" id="step-2">
+        <div class="apt-badge" id="apt-badge">🏠 Apto &nbsp;<strong id="apt-num">—</strong></div>
+        <div class="question-block">
+          <div class="q-label">Pregunta de votación</div>
+          <div class="q-text" id="question-text">Cargando pregunta...</div>
+        </div>
+        <button class="btn btn-yes" id="btn-yes">✔ Sí, estoy de acuerdo</button>
+        <button class="btn btn-no"  id="btn-no">✘ No estoy de acuerdo</button>
+        <button class="btn btn-abstain" id="btn-abstain">— Me abstengo</button>
+      </div>
+
+      <!-- STEP 3: Confirmed -->
+      <div class="step" id="step-3">
+        <div class="confirm-icon" id="confirm-icon">✔</div>
+        <div class="confirm-title" id="confirm-title">Voto registrado</div>
+        <div class="confirm-subtitle">Gracias por participar</div>
+        <div class="confirm-detail" id="confirm-detail"></div>
+      </div>
+
+      <!-- Already voted -->
+      <div class="step" id="step-already">
+        <div class="voted-screen">
+          <div class="big-icon">🔒</div>
+          <h3>Este código ya fue utilizado</h3>
+          <p>Cada apartamento solo puede votar una vez.<br/>Si crees que es un error, contacta al administrador.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span>Sistema de votación electrónica · Propiedad horizontal</span>
+  <span id="footer-date"></span>
+</footer>
+
+<script>
+// ─── Shared storage key helpers ───────────────────────────────
+const STORAGE_KEY_CODES   = 'vh_apt_codes';      // { code: { apt, used, usedAt } }
+const STORAGE_KEY_VOTES   = 'vh_votes';           // [ { apt, vote, ts } ]
+const STORAGE_KEY_CONFIG  = 'vh_config';          // { question, title, active }
+
+function getCodes()  { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_CODES)||'{}'); } catch{ return {}; } }
+function getVotes()  { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_VOTES)||'[]'); } catch{ return []; } }
+function getConfig() { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG)||'null'); } catch{ return null; } }
+
+// ─── DOM helpers ──────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function showStep(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ─── Date footer ──────────────────────────────────────────────
+$('footer-date').textContent = new Date().toLocaleDateString('es-CO',
+  { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+// ─── Load question ────────────────────────────────────────────
+const config = getConfig();
+if (config && config.question) {
+  $('question-text').textContent = config.question;
+  if (config.title) {
+    $('card-title').textContent = config.title;
+  }
+}
+
+// ─── Digit inputs auto-focus ──────────────────────────────────
+const digits = ['d1','d2','d3','d4','d5'];
+digits.forEach((id, i) => {
+  const el = $(id);
+  el.addEventListener('input', e => {
+    el.value = el.value.replace(/\D/g,'').slice(-1);
+    if (el.value && i < digits.length - 1) $(digits[i+1]).focus();
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Backspace' && !el.value && i > 0) $(digits[i-1]).focus();
+    if (e.key === 'Enter') $('btn-verify').click();
+  });
+  el.addEventListener('paste', e => {
+    const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+    if (text.length >= 5) {
+      digits.forEach((did, j) => { $(did).value = text[j] || ''; });
+      $(digits[Math.min(4, text.length-1)]).focus();
+    }
+    e.preventDefault();
+  });
+});
+
+// ─── Verify code ──────────────────────────────────────────────
+let currentApt = null;
+
+$('btn-verify').addEventListener('click', () => {
+  const code = digits.map(id => $(id).value).join('');
+  if (code.length < 5) {
+    showError('Ingresa los 5 dígitos de tu código.');
+    return;
+  }
+  const codes = getCodes();
+  if (!codes[code]) {
+    showError('Código incorrecto. Verifica e intenta de nuevo.');
+    digits.forEach(id => $(id).classList.add('error'));
+    return;
+  }
+  if (codes[code].used) {
+    showStep('step-already');
+    return;
+  }
+  // Valid code
+  currentApt = codes[code].apt;
+  $('apt-num').textContent = currentApt;
+  hideError();
+  showStep('step-2');
+});
+
+function showError(msg) {
+  $('err-msg').textContent = '⚠ ' + msg;
+  $('err-msg').classList.add('show');
+}
+function hideError() {
+  $('err-msg').classList.remove('show');
+  digits.forEach(id => $(id).classList.remove('error'));
+}
+
+// ─── Cast vote ────────────────────────────────────────────────
+function castVote(voteValue) {
+  const code = digits.map(id => $(id).value).join('');
+  const codes = getCodes();
+  const votes = getVotes();
+
+  // Mark code as used
+  codes[code].used   = true;
+  codes[code].usedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY_CODES, JSON.stringify(codes));
+
+  // Record vote
+  votes.push({ apt: currentApt, vote: voteValue, ts: new Date().toISOString() });
+  localStorage.setItem(STORAGE_KEY_VOTES, JSON.stringify(votes));
+
+  // Show confirmation
+  const icons = { SI:'✔', NO:'✘', ABSTENCIÓN:'—' };
+  const labels = { SI:'A favor', NO:'En contra', ABSTENCIÓN:'Abstención' };
+  const types  = { SI:'yes', NO:'no', ABSTENCIÓN:'abs' };
+  const icon = $('confirm-icon');
+  icon.textContent = icons[voteValue];
+  icon.className   = 'confirm-icon ' + types[voteValue];
+  $('confirm-title').textContent = labels[voteValue];
+  $('confirm-detail').innerHTML = `
+    <strong>Apartamento:</strong> ${currentApt}<br>
+    <strong>Voto:</strong> ${labels[voteValue]}<br>
+    <strong>Registrado:</strong> ${new Date().toLocaleString('es-CO')}<br>
+    <strong>Estado:</strong> Confirmado ✓
+  `;
+  showStep('step-3');
+}
+
+$('btn-yes').addEventListener('click',     () => castVote('SI'));
+$('btn-no').addEventListener('click',      () => castVote('NO'));
+$('btn-abstain').addEventListener('click', () => castVote('ABSTENCIÓN'));
+</script>
+</body>
+</html>
